@@ -1,10 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { SectionHeading } from "./SectionHeading";
-import { ExternalLink, Code } from "lucide-react";
+import { ExternalLink, Code, Download, X } from "lucide-react";
 import Link from "next/link";
+
+const APP_BUILD_URL =
+  "https://expo.dev/accounts/latha43/projects/my-app/builds/2bd88d32-2ce7-4180-9e7d-b8a227e8d978";
 
 const projects = [
   {
@@ -61,6 +64,8 @@ const projects = [
     tags: ["React Native", "Expo", "TypeScript", "Mobile App"],
     liveUrl: null,
     githubUrl: "https://github.com/lathamadakkannu/hospital-app-expo",
+    downloadUrl: APP_BUILD_URL,
+    qrImage: "/image/hospital-app-qr.jpeg",
   },
 
 
@@ -89,6 +94,16 @@ const itemVariants = {
 };
 
 export function Projects() {
+  const [qrProject, setQrProject] = useState<(typeof projects)[number] | null>(null);
+
+  // Close the popup with the Escape key
+  useEffect(() => {
+    if (!qrProject) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setQrProject(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [qrProject]);
+
   // Function to handle card click (navigate to live URL if available, otherwise GitHub URL)
   const handleCardClick = (liveUrl: string | null, githubUrl: string | null) => {
     if (liveUrl && liveUrl !== "#") {
@@ -155,6 +170,18 @@ export function Projects() {
                     </Link>
                   )}
                 </div>
+                {project.downloadUrl && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation(); // don't also open GitHub
+                      setQrProject(project);
+                    }}
+                    className="absolute bottom-3 right-3 z-10 flex cursor-pointer items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-bold text-white shadow-lg transition-transform hover:scale-105"
+                  >
+                    <Download size={16} /> Download App
+                  </button>
+                )}
               </div>
 
               <div className="p-6 sm:p-7">
@@ -177,6 +204,52 @@ export function Projects() {
           ))}
         </motion.div>
       </div>
+
+      {qrProject?.downloadUrl && qrProject.qrImage && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 p-4"
+          onClick={() => setQrProject(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Download ${qrProject.title}`}
+            className="relative m-auto w-full max-w-sm rounded-3xl bg-white p-6 text-center text-slate-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => setQrProject(null)}
+              className="absolute right-4 top-4 cursor-pointer rounded-full p-1 hover:bg-slate-100"
+            >
+              <X size={20} />
+            </button>
+            <h3 className="mb-1 px-8 text-lg font-black">{qrProject.title}</h3>
+            <p className="mb-4 text-sm text-slate-600">Scan with your phone camera to download</p>
+            <img
+              src={qrProject.qrImage}
+              alt={`QR code to download ${qrProject.title}`}
+              className="mx-auto w-56 rounded-xl"
+            />
+            <a
+              href={qrProject.downloadUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white"
+            >
+              <Download size={18} /> Open download page
+            </a>
+            <a
+              href={qrProject.qrImage}
+              download="hospital-app-qr.jpeg"
+              className="mt-3 inline-block text-sm font-semibold underline"
+            >
+              Save QR image
+            </a>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
